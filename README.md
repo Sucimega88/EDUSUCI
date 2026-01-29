@@ -1,0 +1,2 @@
+# EDUSUCI
+Game edukasi planet
