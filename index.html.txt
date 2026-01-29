@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Misi Tata Surya: Pro Edition (Touch Optimized)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body {
+font-family: 'Quicksand', sans-serif;
+background: #0b0d17;
+color: white;
+overflow: hidden;
+margin: 0;
+user-select: none;
+touch-action: none; /* Mencegah zoom/scroll pada mobile */
+}
+h1, h2, h3 { font-family: 'Fredoka One', cursive; }
+
+.game-bg {
+background: radial-gradient(circle at center, #1b2735 0%, #090a0f 100%);
+position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+}
+
+.split-screen { display: flex; height: 100vh; width: 100vw; position: relative; }
+.player-side {
+flex: 1;
+position: relative;
+border: 2px solid rgba(255,255,255,0.1);
+overflow: hidden;
+}
+.p1-side { border-right: 2px solid #3b82f6; }
+.p2-side { border-left: 2px solid #ef4444; }
+
+/* Tombol Kontrol Layar Sentuh */
+.touch-controls {
+position: absolute;
+bottom: 0;
+left: 0;
+right: 0;
+height: 40%;
+display: grid;
+grid-template-columns: 1fr 1fr;
+grid-template-rows: 1fr 1fr;
+z-index: 150;
+}
+.touch-btn {
+background: rgba(255, 255, 255, 0.03);
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 2rem;
+color: rgba(255,255,255,0.2);
+border: 1px solid rgba(255,255,255,0.05);
+}
+.touch-btn:active { background: rgba(255, 255, 255, 0.1); color: rgba(255,255,255,0.5); }
+.btn-shoot { grid-column: span 2; font-size: 1.2rem; font-weight: bold; }
+
+.ship {
+position: absolute;
+bottom: 42%; /* Naik dikit karena ada kontrol sentuh */
+width: 60px;
+height: 60px;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 2.5rem;
+z-index: 50;
+filter: drop-shadow(0 0 10px rgba(255,255,255,0.5));
+transition: left 0.1s linear;
+}
+
+.laser {
+position: absolute;
+width: 4px;
+height: 25px;
+background: #fff;
+box-shadow: 0 0 15px #00ffcc;
+border-radius: 4px;
+z-index: 40;
+}
+
+.target {
+position: absolute;
+display: flex;
+flex-direction: column;
+align-items: center;
+z-index: 30;
+}
+
+.quiz-overlay {
+position: absolute;
+inset: 0;
+background: rgba(10, 15, 30, 0.98);
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+z-index: 200;
+padding: 1.5rem;
+text-align: center;
+backdrop-filter: blur(10px);
+}
+
+.option-btn {
+width: 100%;
+max-width: 280px;
+padding: 15px;
+margin: 6px;
+background: rgba(255,255,255,0.08);
+border: 2px solid rgba(255,255,255,0.1);
+border-radius: 15px;
+font-weight: 600;
+font-size: 0.9rem;
+}
+
+.energy-bar-container {
+width: 100px;
+height: 8px;
+background: #333;
+border-radius: 4px;
+overflow: hidden;
+margin-top: 5px;
+}
+.energy-bar {
+height: 100%;
+width: 100%;
+background: #10b981;
+transition: width 0.3s ease;
+}
+
+.stats-panel {
+background: rgba(0,0,0,0.6);
+padding: 6px 10px;
+border-radius: 10px;
+font-size: 0.65rem;
+}
+
+.stars {
+position: absolute;
+width: 2px; height: 2px;
+background: white;
+opacity: 0.5;
+}
+</style>
+</head>
+<body>
+
+<div class="game-bg" id="starfield"></div>
+
+<!-- Screen: Main Menu -->
+<div id="screen-menu" class="h-screen flex flex-col items-center justify-center p-4 relative z-[300] bg-[#0b0d17]">
+<div class="text-center mb-6">
+<h1 class="text-4xl md:text-6xl text-yellow-400 mb-2 drop-shadow-lg">STRATEGI TATA SURYA</h1>
+<p class="text-blue-300 text-xs tracking-widest font-bold">EDUKASI SENTUH MULTIPLAYER</p>
+</div>
+
+<div class="bg-gray-900/90 p-6 rounded-3xl shadow-2xl border-2 border-blue-500 w-full max-w-lg">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+<div class="space-y-2">
+<div class="text-blue-400 font-bold text-xs text-center">ASTRONOT 1 (KIRI)</div>
+<input type="text" id="p1-name" value="Biru" class="w-full p-2 rounded-xl bg-gray-800 text-white border border-blue-500 outline-none text-center">
+</div>
+<div class="space-y-2">
+<div class="text-red-400 font-bold text-xs text-center">ASTRONOT 2 (KANAN)</div>
+<input type="text" id="p2-name" value="Merah" class="w-full p-2 rounded-xl bg-gray-800 text-white border border-red-500 outline-none text-center">
+</div>
+</div>
+
+<button id="btn-start" class="w-full bg-gradient-to-r from-yellow-500 to-orange-500 text-black font-black py-4 rounded-2xl text-xl shadow-xl">
+MULAI OPERASI
+</button>
+</div>
+
+<div class="mt-8 text-center text-[10px] text-white/50 italic">
+<p>© Suci Mega Dian Sari - SDN Cibeber II Kota Cilegon</p>
+</div>
+</div>
+
+<!-- Screen: Game Area -->
+<div id="screen-game" class="hidden split-screen">
+<!-- Player 1 -->
+<div class="player-side p1-side" id="p1-area">
+<div class="absolute top-2 left-2 right-2 flex justify-between items-start z-50">
+<div>
+<div class="flex items-center gap-1">
+<span class="text-xs font-black text-white" id="p1-score-ui">0</span>
+</div>
+<div class="energy-bar-container"><div class="energy-bar" id="p1-energy-bar"></div></div>
+</div>
+<div class="stats-panel text-right">
+<div class="text-yellow-400 font-bold">LV <span id="p1-level">1</span></div>
+<div class="opacity-70"><span id="p1-accuracy">0</span>%</div>
+</div>
+</div>
+<div class="ship" id="p1-ship">🚀</div>
+<div id="p1-objects"></div>
+<div id="p1-lasers"></div>
+
+<div class="touch-controls">
+<div class="touch-btn" id="btn-p1-left">◀</div>
+<div class="touch-btn" id="btn-p1-right">▶</div>
+<div class="touch-btn btn-shoot" id="btn-p1-shoot">TEMBAK</div>
+</div>
+
+<div id="p1-quiz" class="quiz-overlay hidden"></div>
+</div>
+
+<!-- Player 2 -->
+<div class="player-side p2-side" id="p2-area">
+<div class="absolute top-2 left-2 right-2 flex justify-between items-start z-50">
+<div>
+<div class="flex items-center gap-1">
+<span class="text-xs font-black text-white" id="p2-score-ui">0</span>
+</div>
+<div class="energy-bar-container"><div class="energy-bar" id="p2-energy-bar"></div></div>
+</div>
+<div class="stats-panel text-right">
+<div class="text-yellow-400 font-bold">LV <span id="p2-level">1</span></div>
+<div class="opacity-70"><span id="p2-accuracy">0</span>%</div>
+</div>
+</div>
+<div class="ship" id="p2-ship">🛸</div>
+<div id="p2-objects"></div>
+<div id="p2-lasers"></div>
+
+<div class="touch-controls">
+<div class="touch-btn" id="btn-p2-left">◀</div>
+<div class="touch-btn" id="btn-p2-right">▶</div>
+<div class="touch-btn btn-shoot" id="btn-p2-shoot">TEMBAK</div>
+</div>
+
+<div id="p2-quiz" class="quiz-overlay hidden"></div>
+</div>
+</div>
+
+<!-- Screen: Finish -->
+<div id="screen-finish" class="hidden fixed inset-0 bg-black flex flex-col items-center justify-center p-6 z-[400]">
+<h2 class="text-3xl text-yellow-500 mb-6 text-center" id="winner-text">LAPORAN MISI</h2>
+<div id="final-stats-grid" class="grid grid-cols-2 gap-4 mb-8 w-full"></div>
+<button onclick="location.reload()" class="px-10 py-4 bg-blue-600 rounded-xl font-bold text-lg">MAIN LAGI</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+const firebaseConfig = JSON.parse(__firebase_config);
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+const questions = {
+lvl1: [
+{ q: "Pusat tata surya?", a: "Matahari", o: ["Bumi", "Matahari", "Jupiter"] },
+{ q: "Planet terdekat Matahari?", a: "Merkurius", o: ["Venus", "Mars", "Merkurius"] },
+{ q: "Planet kita?", a: "Bumi", o: ["Mars", "Bumi", "Venus"] }
+],
+lvl4: [
+{ q: "Jumlah planet?", a: "8", o: ["7", "8", "9"] },
+{ q: "Planet ke-4?", a: "Mars", o: ["Mars", "Bumi", "Jupiter"] },
+{ q: "Planet terbesar?", a: "Jupiter", o: ["Saturnus", "Jupiter", "Neptunus"] }
+],
+lvl7: [
+{ q: "Venus, ..., Mars", a: "Bumi", o: ["Merkurius", "Bumi", "Jupiter"] },
+{ q: "Planet miring 98°?", a: "Uranus", o: ["Saturnus", "Neptunus", "Uranus"] },
+{ q: "Cincin paling jelas?", a: "Saturnus", o: ["Jupiter", "Uranus", "Saturnus"] }
+]
+};
+
+const planets = [
+{ name: "Merkurius", icon: "🌑" }, { name: "Venus", icon: "🌕" },
+{ name: "Bumi", icon: "🌍" }, { name: "Mars", icon: "🔴" },
+{ name: "Jupiter", icon: "🟠" }, { name: "Saturnus", icon: "🪐" }
+];
+
+let players = {
+1: { score: 0, energy: 100, level: 1, accuracy: 0, correct: 0, total: 0, combo: 0, x: 50, keys: {}, isQuiz: false, alive: true, lasers: [], objects: [] },
+2: { score: 0, energy: 100, level: 1, accuracy: 0, correct: 0, total: 0, combo: 0, x: 50, keys: {}, isQuiz: false, alive: true, lasers: [], objects: [] }
+};
+
+let gameActive = false;
+
+// --- Sentuh / Touch Logic ---
+const setupTouch = (num, idLeft, idRight, idShoot) => {
+const p = players[num];
+const l = document.getElementById(idLeft);
+const r = document.getElementById(idRight);
+const s = document.getElementById(idShoot);
+
+l.addEventListener('touchstart', (e) => { e.preventDefault(); p.keys['Left'] = true; });
+l.addEventListener('touchend', () => p.keys['Left'] = false);
+r.addEventListener('touchstart', (e) => { e.preventDefault(); p.keys['Right'] = true; });
+r.addEventListener('touchend', () => p.keys['Right'] = false);
+s.addEventListener('touchstart', (e) => { e.preventDefault(); shoot(num); });
+};
+
+// Keyboard fallback
+window.addEventListener('keydown', (e) => {
+if(!gameActive) return;
+if(e.code === 'KeyA') players[1].keys['Left'] = true;
+if(e.code === 'KeyD') players[1].keys['Right'] = true;
+if(e.code === 'KeyW') shoot(1);
+if(e.code === 'ArrowLeft') players[2].keys['Left'] = true;
+if(e.code === 'ArrowRight') players[2].keys['Right'] = true;
+if(e.code === 'ArrowUp') shoot(2);
+});
+window.addEventListener('keyup', (e) => {
+if(e.code === 'KeyA') players[1].keys['Left'] = false;
+if(e.code === 'KeyD') players[1].keys['Right'] = false;
+if(e.code === 'ArrowLeft') players[2].keys['Left'] = false;
+if(e.code === 'ArrowRight') players[2].keys['Right'] = false;
+});
+
+document.getElementById('btn-start').addEventListener('click', () => {
+players[1].name = document.getElementById('p1-name').value;
+players[2].name = document.getElementById('p2-name').value;
+document.getElementById('screen-menu').classList.add('hidden');
+document.getElementById('screen-game').classList.remove('hidden');
+gameActive = true;
+setupTouch(1, 'btn-p1-left', 'btn-p1-right', 'btn-p1-shoot');
+setupTouch(2, 'btn-p2-left', 'btn-p2-right', 'btn-p2-shoot');
+gameLoop();
+spawnInterval();
+});
+
+function spawnInterval() {
+if(!gameActive) return;
+[1, 2].forEach(num => { if(!players[num].isQuiz && players[num].alive) spawnObject(num); });
+setTimeout(spawnInterval, 3000 - (players[1].level * 100));
+}
+
+function spawnObject(num) {
+const p = players[num];
+const planet = planets[Math.floor(Math.random() * planets.length)];
+const area = document.getElementById(`p${num}-objects`);
+const el = document.createElement('div');
+el.className = "target text-3xl";
+el.innerHTML = `<span>${planet.icon}</span>`;
+el.style.left = (Math.random() * 60 + 20) + "%";
+el.style.top = "-50px";
+area.appendChild(el);
+p.objects.push(el);
+}
+
+function shoot(num) {
+const p = players[num];
+if(p.isQuiz || !p.alive) return;
+const now = Date.now();
+if(p.lastShoot && now - p.lastShoot < 500) return;
+p.lastShoot = now;
+const area = document.getElementById(`p${num}-lasers`);
+const l = document.createElement('div');
+l.className = "laser";
+l.style.left = p.x + "%";
+l.style.bottom = "45%";
+area.appendChild(l);
+p.lasers.push(l);
+}
+
+function gameLoop() {
+if(!gameActive) return;
+[1, 2].forEach(num => {
+const p = players[num];
+if(!p.alive) return;
+if(p.keys['Left']) p.x = Math.max(10, p.x - 1.5);
+if(p.keys['Right']) p.x = Math.min(90, p.x + 1.5);
+document.getElementById(`p${num}-ship`).style.left = p.x + "%";
+
+p.lasers.forEach((l, i) => {
+let b = parseFloat(l.style.bottom);
+b += 2;
+l.style.bottom = b + "%";
+p.objects.forEach((obj, oi) => {
+if(isColliding(l, obj)) {
+l.remove(); p.lasers.splice(i, 1);
+startQuiz(num, obj);
+}
+});
+if(b > 100) { l.remove(); p.lasers.splice(i, 1); }
+});
+
+p.objects.forEach((obj, i) => {
+if(p.isQuiz) return;
+let t = parseFloat(obj.style.top);
+t += 0.5 + (p.level * 0.1);
+obj.style.top = t + "px";
+if(t > window.innerHeight * 0.5) {
+p.energy -= 10; updateUI(num);
+obj.remove(); p.objects.splice(i, 1);
+if(p.energy <= 0) p.alive = false;
+}
+});
+});
+if(!players[1].alive && !players[2].alive) finishGame();
+requestAnimationFrame(gameLoop);
+}
+
+function startQuiz(num, obj) {
+const p = players[num]; p.isQuiz = true; obj.remove();
+let bank = p.level >= 7 ? questions.lvl7 : (p.level >= 4 ? questions.lvl4 : questions.lvl1);
+const q = bank[Math.floor(Math.random() * bank.length)];
+const overlay = document.getElementById(`p${num}-quiz`);
+overlay.classList.remove('hidden');
+overlay.innerHTML = `
+<h3 class="text-lg font-bold mb-4">${q.q}</h3>
+${q.o.map(o => `<button class="option-btn" onclick="window.ans(${num},'${o}','${q.a}')">${o}</button>`).join('')}
+`;
+}
+
+window.ans = (num, sel, cor) => {
+const p = players[num];
+p.total++;
+if(sel === cor) {
+p.correct++; p.combo++; p.score += 100 * p.combo;
+if(p.correct % 2 === 0) p.level++;
+} else {
+p.combo = 0; p.energy -= 20;
+if(p.energy <= 0) p.alive = false;
+}
+p.accuracy = Math.round((p.correct/p.total)*100);
+updateUI(num);
+document.getElementById(`p${num}-quiz`).classList.add('hidden');
+p.isQuiz = false;
+p.objects = []; document.getElementById(`p${num}-objects`).innerHTML = "";
+};
+
+function updateUI(num) {
+const p = players[num];
+document.getElementById(`p${num}-score-ui`).innerText = p.score;
+document.getElementById(`p${num}-level`).innerText = p.level;
+document.getElementById(`p${num}-accuracy`).innerText = p.accuracy;
+document.getElementById(`p${num}-energy-bar`).style.width = p.energy + "%";
+if(!p.alive) document.getElementById(`p${num}-area`).style.opacity = "0.3";
+}
+
+function isColliding(a, b) {
+const r1 = a.getBoundingClientRect(); const r2 = b.getBoundingClientRect();
+return !(r1.right < r2.left || r1.left > r2.right || r1.bottom < r2.top || r1.top > r2.bottom);
+}
+
+function finishGame() {
+gameActive = false;
+document.getElementById('screen-finish').classList.remove('hidden');
+document.getElementById('winner-text').innerText = players[1].score > players[2].score ? players[1].name + " UNGGUL!" : players[2].name + " UNGGUL!";
+}
+</script>
+
+</body>
+</html>
